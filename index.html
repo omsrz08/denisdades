@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Experimento de densidades: miel, agua y aceite</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    margin: 0; padding: 24px;
+    background: #f6f7f9; color: #1c1c1e;
+    line-height: 1.55;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .subtitle { color: #5a5a60; margin: 0 0 24px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .card {
+    background: #fff; border: 1px solid #e2e4e8; border-radius: 12px;
+    padding: 20px 24px;
+  }
+
+  /* ----- Experimento ----- */
+  .lab { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  #jar {
+    position: relative; width: 190px; height: 296px;
+    border: 2px solid #b9bec6; border-top-width: 1px;
+    border-radius: 4px 4px 18px 18px; overflow: hidden;
+    margin: 8px auto; background: #fdfdfd;
+  }
+  .layer {
+    position: absolute; left: 0; right: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    transition: bottom .9s cubic-bezier(.2,.7,.3,1), height .4s ease;
+  }
+  .layer span { font-size: 12px; color: #fff; }
+  #emptyNote {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 13px; color: #9aa0a8; padding: 0 16px;
+  }
+  button {
+    cursor: pointer; font: inherit; font-size: 14px;
+    border-radius: 8px; padding: 8px 14px;
+    border: 1px solid #c9cdd4; background: #fff; color: #1c1c1e;
+    transition: opacity .15s ease, transform .05s ease;
+  }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .35; cursor: default; }
+  .primary { background: #1c1c1e; color: #fff; border-color: #1c1c1e; }
+  .seg { display: inline-flex; border: 1px solid #c9cdd4; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .seg button { border: none; border-radius: 0; padding: 6px 12px; color: #5a5a60; }
+  .seg button.on { background: #1c1c1e; color: #fff; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .bar { height: 14px; border-radius: 4px; }
+  .bar-track { flex: 1; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+  .msg {
+    border-left: 3px solid #1c1c1e; padding: 4px 12px; margin-top: 16px;
+    font-size: 14px; color: #44474d; max-width: 460px;
+  }
+  .controls { max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .density-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
+  .density-row .name { width: 56px; color: #5a5a60; }
+  .density-row .val { font-variant-numeric: tabular-nums; color: #5a5a60; }
+
+  /* ----- Explicaciones ----- */
+  .explicaciones { margin-top: 24px; display: grid; gap: 16px; }
+  .explicaciones details { border: 1px solid #e2e4e8; border-radius: 12px; background: #fff; }
+  .explicaciones summary {
+    cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 15px;
+    list-style: none; display: flex; align-items: center; gap: 8px;
+  }
+  .explicaciones summary::before { content: "▸"; color: #9aa0a8; transition: transform .2s; }
+  .explicaciones details[open] summary::before { transform: rotate(90deg); }
+  .explicaciones .cuerpo { padding: 0 20px 16px 20px; font-size: 14.5px; color: #3a3d42; }
+  .explicaciones .cuerpo ul { margin: 8px 0; padding-left: 22px; }
+  .explicaciones .cuerpo li { margin-bottom: 6px; }
+  .dato-sorpresa {
+    background: #fff7e6; border: 1px solid #f0d9a0; border-radius: 10px;
+    padding: 12px 16px; margin: 8px 0;
+  }
+  .formula {
+    display: inline-block; background: #eef0f3; border-radius: 6px;
+    padding: 4px 10px; font-family: Consolas, monospace; font-size: 13.5px; margin: 4px 0;
+  }
+  table.densidades { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  table.densidades th, table.densidades td {
+    border: 1px solid #e2e4e8; padding: 6px 14px; text-align: left;
+  }
+  table.densidades th { background: #eef0f3; }
+  @media (max-width: 640px) { .lab { gap: 16px; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>El frasco de las tres densidades</h1>
+  <p class="subtitle">Experimento interactivo: miel, agua y aceite. ¿Quién se hunde y quién flota?</p>
+
+  <!-- ============ EXPERIMENTO ============ -->
+  <div class="card">
+    <div class="lab">
+      <div>
+        <div id="jar">
+          <div id="emptyNote">Frasco vacío.<br>Vierte un líquido.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div>
+          <div style="font-size:13px;color:#5a5a60;margin-bottom:8px">¿Cómo quieres verter?</div>
+          <div class="seg">
+            <button id="mOrden" class="on" onclick="setMode('orden')">En orden (miel → agua → aceite)</button>
+            <button id="mDes" onclick="setMode('des')">Desordenado</button>
+          </div>
+        </div>
+        <button id="bMiel" onclick="add('miel')"><span class="dot" style="background:#e0a100"></span>Agregar miel (la más densa)</button>
+        <button id="bAgua" onclick="add('agua')"><span class="dot" style="background:#3a86c8"></span>Agregar agua</button>
+        <button id="bAceite" onclick="add('aceite')"><span class="dot" style="background:#9b6dd6"></span>Agregar aceite (la menos densa)</button>
+        <div class="row">
+          <button class="primary" onclick="pourRandom()">¡Verter todo al azar!</button>
+          <button onclick="reset()">Reiniciar</button>
+        </div>
+        <div style="font-size:13px;color:#5a5a60;margin:12px 0 8px">Densidad (g/cm³): qué tan “pesado” es cada líquido</div>
+        <div class="density-row"><span class="name">Miel</span><div class="bar-track"><div class="bar" style="width:95%;background:#e0a100"></div></div><span class="val">1.42</span></div>
+        <div class="density-row"><span class="name">Agua</span><div class="bar-track"><div class="bar" style="width:70%;background:#3a86c8"></div></div><span class="val">1.00</span></div>
+        <div class="density-row"><span class="name">Aceite</span><div class="bar-track"><div class="bar" style="width:65%;background:#9b6dd6"></div></div><span class="val">0.92</span></div>
+        <div class="msg" id="msg">Vierte los tres líquidos en el orden que quieras: la densidad —no el orden de vertido— decide dónde queda cada capa.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ EXPLICACIONES PARA CLASE ============ -->
+  <div class="explicaciones">
+
+    <details open>
+      <summary>¿Qué es la densidad?</summary>
+      <div class="cuerpo">
+        La <strong>densidad</strong> es cuánta masa (cuánta “materia”) cabe en un cierto volumen. Se calcula así:
+        <div class="formula">densidad = masa ÷ volumen&nbsp;&nbsp;(g/cm³)</div>
+        <ul>
+          <li>Un centímetro cúbico de <strong>miel</strong> pesa 1.42 gramos.</li>
+          <li>Un centímetro cúbico de <strong>agua</strong> pesa 1.00 gramo (esto es la referencia: 1 g/cm³).</li>
+          <li>Un centímetro cúbico de <strong>aceite</strong> pesa 0.92 gramos.</li>
+        </ul>
+        Imagina una caja de zapatos: si la llenas de miel pesa mucho más que si la llenas de aceite, aunque ocupe el mismo espacio. Eso es la densidad: no es “qué tan espeso se siente”, sino <strong>cuánto pesa por el espacio que ocupa</strong>.
+      </div>
+    </details>
+
+    <details>
+      <summary>¿Por qué se forman capas? ¿Quién se hunde y quién flota?</summary>
+      <div class="cuerpo">
+        Cuando dos líquidos no se mezclan (como el aceite y el agua), cada uno “busca” su lugar según su densidad:
+        <ul>
+          <li>El líquido <strong>más denso</strong> tiene más peso empujando hacia abajo, así que se hunde hasta el fondo.</li>
+          <li>El líquido <strong>menos denso</strong> queda arriba, flotando sobre los demás.</li>
+        </ul>
+        Por eso el resultado siempre es el mismo:
+        <table class="densidades">
+          <tr><th>Posición</th><th>Líquido</th><th>Densidad</th></tr>
+          <tr><td>Abajo (se hunde)</td><td>Miel</td><td>1.42 g/cm³</td></tr>
+          <tr><td>Al medio</td><td>Agua</td><td>1.00 g/cm³</td></tr>
+          <tr><td>Arriba (flota)</td><td>Aceite</td><td>0.92 g/cm³</td></tr>
+        </table>
+        En ciencia esto se relaciona con el <strong>principio de Arquímedes</strong>: un líquido menos denso recibe un empuje hacia arriba mayor que su propio peso, y por eso sube.
+      </div>
+    </details>
+
+    <details>
+      <summary>¿Importa el orden en que se vierten?</summary>
+      <div class="cuerpo">
+        <strong>No.</strong> Es la idea central del experimento: la densidad manda, no el orden.
+        <ul>
+          <li>Si viertes la miel primero, queda abajo directamente.</li>
+          <li>Si viertes la miel <em>de última</em>, cae atravesando el aceite y el agua como una piedra en el aire, hasta su sitio en el fondo.</li>
+          <li>Si viertes el aceite <em>de primero</em>, cae al fondo… pero no se queda: como es menos denso que el agua, el agua lo “empuja” hacia arriba y termina flotando.</li>
+        </ul>
+        Prueba el botón <strong>“¡Verter todo al azar!”</strong> varias veces: el orden de vertido cambia cada vez, pero el resultado final es siempre el mismo. Eso es lo que hace a la densidad una <strong>propiedad</strong> de la materia: no depende de lo que hagamos, solo de qué sustancia sea.
+      </div>
+    </details>
+
+    <details>
+      <summary>El dato sorpresa: el aceite es “espeso”, pero flota</summary>
+      <div class="cuerpo">
+        <div class="dato-sorpresa">
+          El aceite <strong>parece</strong> más denso que el agua: es viscoso, lento, pegajoso. Pero flota sobre el agua, porque su densidad (0.92 g/cm³) es <em>menor</em> que la del agua (1.00 g/cm³).
+        </div>
+        <p>Esto revela una diferencia clave que vale la pena discutir en clase:</p>
+        <ul>
+          <li><strong>Viscosidad</strong> = qué tan espeso o resistente a fluir es un líquido (cómo se siente al moverlo).</li>
+          <li><strong>Densidad</strong> = cuánto pesa por el espacio que ocupa (si se hunde o flota).</li>
+        </ul>
+        Son propiedades independientes. La miel es densa <em>y</em> viscosa; el aceite es viscoso pero <em>poco denso</em>. Por eso la pregunta correcta nunca es “¿cuál es más espeso?”, sino <strong>“¿cuál pesa más por centímetro cúbico?”</strong>.
+      </div>
+    </details>
+
+    <details>
+      <summary>Cómo hacerlo en la vida real (guía para el experimento en casa o clase)</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><strong>Materiales:</strong> un frasco transparente de vidrio, miel, agua, aceite vegetal (y opcionalmente colorante alimentario para teñir el agua y ver mejor las capas).</li>
+          <li><strong>Técnica:</strong> vierte cada líquido <em>despacio</em> y sobre el dorso de una cuchara inclinada. Esto evita que salpiquen y que se mezclen al caer.</li>
+          <li><strong>Prueba 1 (orden):</strong> miel → agua → aceite. Observa las tres capas perfectas.</li>
+          <li><strong>Prueba 2 (desorden):</strong> viértelos en cualquier otro orden, incluso aceite primero y miel al final. Deja reposar un minuto y observa cómo las capas se reacomodan solas.</li>
+          <li><strong>Pregunta para investigar:</strong> ¿qué pasa si agregas alcohol, jabón líquido o jarabe? Predice dónde quedará cada uno antes de probar (busca su densidad en una tabla).</li>
+        </ul>
+      </div>
+    </details>
+
+  </div>
+</div>
+
+<script>
+const LIQ = {
+  miel:   { name: 'Miel',   d: 1.42, color: '#e0a100' },
+  agua:   { name: 'Agua',   d: 1.00, color: '#3a86c8' },
+  aceite: { name: 'Aceite', d: 0.92, color: '#9b6dd6' }
+};
+const H = 88, JARH = 296;
+let poured = [], mode = 'orden', busy = false;
+const jar = document.getElementById('jar'), msg = document.getElementById('msg');
+
+function pourBottom(i) { return i * H; }
+function sortedBottom(k) {
+  const s = [...poured].sort((a, b) => LIQ[b].d - LIQ[a].d);
+  return s.indexOf(k) * H;
+}
+function setMsg(t) { msg.textContent = t; }
+function updateBtns() {
+  ['miel', 'agua', 'aceite'].forEach(k => {
+    document.getElementById('b' + k[0].toUpperCase() + k.slice(1)).disabled = poured.includes(k) || busy;
+  });
+}
+function createLayer(k) {
+  const el = document.createElement('div');
+  el.className = 'layer'; el.id = 'L-' + k;
+  el.style.background = LIQ[k].color; el.style.opacity = '0.88'; el.style.height = H + 'px';
+  el.innerHTML = '<span>' + LIQ[k].name + ' · ' + LIQ[k].d.toFixed(2) + '</span>';
+  jar.appendChild(el);
+  return el;
+}
+function add(k) {
+  if (poured.includes(k) || busy) return;
+  poured.push(k);
+  document.getElementById('emptyNote').style.display = 'none';
+  const el = createLayer(k);
+  el.style.transition = 'none';
+  el.style.bottom = JARH + 'px';
+  el.getBoundingClientRect();
+  el.style.transition = '';
+  requestAnimationFrame(() => { el.style.bottom = pourBottom(poured.length - 1) + 'px'; });
+  if (mode === 'des') {
+    setMsg('Vertiste ' + LIQ[k].name.toLowerCase() + ' en desorden… quedó donde cayó. ¿Adivinas dónde terminará cuando se asiente?');
+    setTimeout(settle, 1100);
+  } else {
+    setMsg(LIQ[k].name + ' vertida. Como es ' + (poured.length > 1 ? 'más' : 'la más') + ' densa que lo que ya está, baja a su lugar.');
+    setTimeout(settle, 600);
+  }
+  updateBtns();
+}
+function settle() {
+  poured.forEach(k => { document.getElementById('L-' + k).style.bottom = sortedBottom(k) + 'px'; });
+  if (mode === 'des' && poured.length > 1) {
+    setMsg('¡Lo vertiste en desorden y quedó igual! Las capas se reordenan solas: miel abajo (más densa), aceite arriba (menos densa). El orden de vertido no importa.');
+  } else if (poured.length === 3) {
+    setMsg('Frasco completo: tres capas perfectas. Miel abajo, agua al medio, aceite flotando arriba — siempre, sin importar el orden.');
+  }
+}
+function pourRandom() {
+  if (busy) return;
+  reset(true);
+  busy = true; updateBtns();
+  const order = ['miel', 'agua', 'aceite'].sort(() => Math.random() - 0.5);
+  setMsg('¡Vertiendo al azar!: ' + order.map(k => LIQ[k].name.toLowerCase()).join(' → ') + '…');
+  order.forEach((k, i) => setTimeout(() => {
+    add(k);
+    if (i === 2) { setTimeout(() => { busy = false; updateBtns(); }, 1200); }
+  }, i * 800));
+}
+function reset(silent) {
+  poured = []; busy = false;
+  jar.querySelectorAll('.layer').forEach(e => e.remove());
+  document.getElementById('emptyNote').style.display = '';
+  if (!silent) setMsg('Vierte los tres líquidos en el orden que quieras: la densidad —no el orden de vertido— decide dónde queda cada capa.');
+  updateBtns();
+}
+function setMode(m) {
+  mode = m;
+  document.getElementById('mOrden').classList.toggle('on', m === 'orden');
+  document.getElementById('mDes').classList.toggle('on', m === 'des');
+  setMsg(m === 'orden'
+    ? 'Modo en orden: cada líquido cae directo a su capa según su densidad.'
+    : 'Modo desordenado: vierte como quieras y mira cómo las capas se reacomodan solas.');
+}
+updateBtns();
+</script>
+</body>
+</html>
